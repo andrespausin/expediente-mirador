@@ -85,6 +85,35 @@ if (await page.$eval(".chips-panel", (el) => !el.hidden)) fail("el modo manual n
 await page.screenshot({ path: `${SHOTS}/manual-mode.png` });
 await click(".assist-toggle", "⌨ Modo manual activado · mostrar atajos");
 
+// La app recarga al cambiar de partida: esperamos a que la página nueva esté montada.
+const afterReload = async (action) => {
+  await page.evaluate(() => { window.__antes = true; });
+  await page.evaluate(action);
+  await page.waitForFunction(() => !window.__antes && document.querySelector(".score strong"), { timeout: 15000 });
+};
+
+// Partidas: crear una nueva, comprobar que arranca de cero y volver a la anterior
+await page.goto(`${URL}#/partidas`, { waitUntil: "networkidle0" });
+await page.waitForSelector(".text-input");
+const slotNames = async () => page.$$eval("#contenido .card h3", (els) => els.map((e) => e.textContent));
+const before = await slotNames();
+if (!before.includes("Partida 1")) fail(`debería existir 'Partida 1', hay: ${before}`);
+await page.$eval(".text-input", (el) => { el.value = "Con Ana"; el.dispatchEvent(new Event("input")); });
+await afterReload(() => { setTimeout(() => [...document.querySelectorAll("button")].find((b) => b.textContent === "Empezar partida nueva").click(), 0); });
+const freshScore = await page.$eval(".score strong", (el) => el.textContent);
+if (freshScore !== "0") fail(`la partida nueva debería empezar en 0 puntos y tiene ${freshScore}`);
+await page.goto(`${URL}#/partidas`, { waitUntil: "networkidle0" });
+await page.screenshot({ path: `${SHOTS}/slots.png` });
+await afterReload(() => { const card = [...document.querySelectorAll("#contenido .card")].find((c) => c.querySelector("h3")?.textContent === "Partida 1"); setTimeout(() => [...card.querySelectorAll("button")].find((b) => b.textContent === "Jugar esta partida").click(), 0); });
+const backScore = await page.$eval(".score strong", (el) => el.textContent);
+if (backScore === "0") fail("al volver a 'Partida 1' debería recuperar sus puntos");
+// Empezar de cero en la partida activa (dos toques)
+await page.goto(`${URL}#/partidas`, { waitUntil: "networkidle0" });
+await page.evaluate(() => [...document.querySelectorAll("#contenido .card")].find((c) => c.querySelector("h3")?.textContent === "Partida 1").querySelectorAll("button")[1].click());
+await afterReload(() => { setTimeout(() => [...document.querySelectorAll("#contenido .card")].find((c) => c.querySelector("h3")?.textContent === "Partida 1").querySelectorAll("button")[1].click(), 0); });
+const resetScore = await page.$eval(".score strong", (el) => el.textContent);
+if (resetScore !== "0") fail(`empezar de cero debería dejar 0 puntos y deja ${resetScore}`);
+
 // Academia
 await page.goto(`${URL}#/academia/m1-primera-tabla`, { waitUntil: "networkidle0" });
 await page.evaluate(() => [...document.querySelectorAll(".tab")].find((t) => t.textContent === "Taller").click());

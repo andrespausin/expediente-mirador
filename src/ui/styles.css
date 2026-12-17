@@ -265,3 +265,8 @@ details > .body { padding: 0 var(--space-4) var(--space-4); }
 .chip-group-label { display: block; font-family: var(--font-mono); font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); margin-bottom: var(--space-1); }
 .chips.chips-wrap { flex-wrap: wrap; overflow: visible; padding: 0; }
 .assist-toggle { min-height: 44px; width: 100%; justify-content: center; font-size: .85rem; }
+
+/* Partidas */
+.text-input { width: 100%; min-height: 48px; padding: 0 var(--space-3); border: 2px solid var(--color-border-strong); border-radius: var(--radius-s); background: #0f0c0a; color: var(--color-text); font: inherit; }
+.text-input:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.btn-danger { border-color: var(--color-danger); color: var(--color-danger); }

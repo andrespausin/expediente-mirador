@@ -13,7 +13,7 @@ export interface Progress {
   accusation: string | null;
 }
 
-const STORAGE_KEY = "expediente-mirador:progress:v1";
+export const LEGACY_PROGRESS_KEY = "expediente-mirador:progress:v1";
 
 const blankRecord = (): ChapterRecord => ({ solved: false, failedAttempts: 0, hintsUsed: 0, score: 0 });
 
@@ -89,15 +89,19 @@ export function parseProgress(raw: string): Progress {
 export interface KeyValueStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
+  removeItem?(key: string): void;
 }
 
 /** Persists progress; storage can be missing or blocked, so failures are swallowed. */
 export class ProgressRepository {
-  constructor(private readonly storage: KeyValueStorage) {}
+  constructor(
+    private readonly storage: KeyValueStorage,
+    private readonly key: string = LEGACY_PROGRESS_KEY,
+  ) {}
 
   load(): Progress {
     try {
-      const raw = this.storage.getItem(STORAGE_KEY);
+      const raw = this.storage.getItem(this.key);
       return raw === null ? createProgress() : parseProgress(raw);
     } catch {
       return createProgress();
@@ -106,9 +110,19 @@ export class ProgressRepository {
 
   save(progress: Progress): void {
     try {
-      this.storage.setItem(STORAGE_KEY, serializeProgress(progress));
+      this.storage.setItem(this.key, serializeProgress(progress));
     } catch {
       /* progress simply won't persist in this browser */
+    }
+  }
+
+  /** Forgets everything saved under this key. */
+  clear(): void {
+    try {
+      if (this.storage.removeItem) this.storage.removeItem(this.key);
+      else this.storage.setItem(this.key, serializeProgress(createProgress()));
+    } catch {
+      /* nothing to clear if storage is unavailable */
     }
   }
 }

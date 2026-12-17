@@ -6,6 +6,7 @@ import { boardScreen } from "./screens/board";
 import { caseListScreen } from "./screens/caseList";
 import { chapterScreen } from "./screens/chapter";
 import { homeScreen } from "./screens/home";
+import { slotsScreen } from "./screens/slots";
 import { verdictScreen } from "./screens/verdict";
 
 const NAV = [
@@ -65,6 +66,8 @@ function screenFor(path: string, ctx: Ctx): HTMLElement {
       return boardScreen(ctx);
     case "acusar":
       return verdictScreen(ctx);
+    case "partidas":
+      return slotsScreen(ctx);
     case "academia":
       return id ? levelScreen(ctx, id) : academyScreen(ctx);
     default:

@@ -1,6 +1,7 @@
 import "./ui/styles.css";
 import { CASE_SEED_SQL } from "./content/caseSeed";
 import { ProgressRepository } from "./domain/progress";
+import { SaveSlots } from "./domain/saveSlots";
 import { WorkerEngine } from "./engine/WorkerEngine";
 import { GameStore } from "./game/gameStore";
 import { ModelingEvaluator } from "./game/modelingEvaluator";
@@ -8,6 +9,7 @@ import { inspectSchema } from "./game/schemaInspector";
 import { SubmissionEvaluator } from "./game/submissionEvaluator";
 import { mountApp } from "./ui/app";
 import { h, replaceChildren } from "./ui/dom";
+import { setDraftScope } from "./ui/drafts";
 
 const root = document.getElementById("app")!;
 
@@ -24,9 +26,12 @@ async function boot(): Promise<void> {
     try {
       return window.localStorage;
     } catch {
-      return { getItem: () => null, setItem: () => undefined };
+      return { getItem: () => null, setItem: () => undefined, removeItem: () => undefined };
     }
   })();
+
+  const slots = new SaveSlots(storage);
+  setDraftScope(slots.activeId());
 
   mountApp(root, {
     engine,
@@ -34,7 +39,9 @@ async function boot(): Promise<void> {
     modeling: new ModelingEvaluator(engine),
     explore,
     schema: await inspectSchema(explore),
-    store: new GameStore(new ProgressRepository(storage)),
+    store: new GameStore(new ProgressRepository(storage, slots.progressKey(slots.activeId()))),
+    slots,
+    storage,
     go: (path) => {
       location.hash = path;
     },

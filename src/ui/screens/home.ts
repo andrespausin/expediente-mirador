@@ -61,6 +61,13 @@ export function homeScreen(ctx: Ctx): HTMLElement {
       h("p", { class: "kicker", text: "Tu carrera" }),
       h("p", { class: "mono" }, `${rankFor(totalScore(progress))} · ${totalScore(progress)} puntos · caso ${solvedCount(progress)}/${CHAPTERS.length} · academia ${academySolved}/${MODELING_LEVELS.length}`),
     ),
+    h(
+      "section",
+      { class: "card stack" },
+      h("p", { class: "kicker", text: "Partida" }),
+      h("p", { class: "mono", text: ctx.slots.active().name }),
+      h("a", { class: "btn btn-quiet btn-block", href: "#/partidas", text: "Cambiar, borrar o empezar de cero" }),
+    ),
     h("section", { class: "stack" }, h("h2", { text: "Dificultad" }), buttons, modeDetail),
     h(
       "section",

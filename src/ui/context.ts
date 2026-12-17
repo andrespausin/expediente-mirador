@@ -1,3 +1,5 @@
+import type { KeyValueStorage } from "../domain/progress";
+import type { SaveSlots } from "../domain/saveSlots";
 import type { SqlEngine, SqlSession } from "../engine/SqlEngine";
 import type { GameStore } from "../game/gameStore";
 import type { ModelingEvaluator } from "../game/modelingEvaluator";
@@ -12,5 +14,7 @@ export interface Ctx {
   explore: SqlSession;
   schema: TableInfo[];
   store: GameStore;
+  slots: SaveSlots;
+  storage: KeyValueStorage;
   go(path: string): void;
 }
