@@ -68,12 +68,9 @@ await page.evaluate(() => [...document.querySelectorAll(".tab")].find((t) => t.t
 await page.$eval(".editor", (el) => { el.value = ""; el.dispatchEvent(new Event("input")); });
 const click = (sel, text) => page.evaluate((s, t) => [...document.querySelectorAll(s)].find((b) => b.textContent === t).click(), sel, text);
 await click(".chip", "SELECT");
-await click(".chip-tab", "Columnas");
 await click(".chip", "nombre");
 await click(".chip", "apellido");
-await click(".chip-tab", "SQL");
 await click(".chip", "FROM");
-await click(".chip-tab", "Tablas");
 await click(".chip", "personas");
 const built = await page.$eval(".editor", (el) => el.value.trim());
 if (built !== "SELECT nombre, apellido FROM personas") fail(`atajos: se esperaba 'SELECT nombre, apellido FROM personas' y salió '${built}'`);

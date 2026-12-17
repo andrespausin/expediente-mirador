@@ -1,5 +1,6 @@
 import type { TableInfo } from "../../game/schemaInspector";
 import { backspaceToken, insertChip, type Vocabulary } from "../../domain/sqlBuilder";
+import { suggestNext, type Names } from "../../domain/sqlSuggest";
 import { h, replaceChildren } from "../dom";
 import { loadAssist, saveAssist } from "../drafts";
 
@@ -42,7 +43,11 @@ export function createEditor(options: EditorOptions): Editor {
   });
   area.value = options.initial;
 
-  const emitChange = () => options.onChange(area.value);
+  let refresh: () => void = () => undefined;
+  const emitChange = () => {
+    options.onChange(area.value);
+    refresh();
+  };
   area.addEventListener("input", emitChange);
   area.addEventListener("keydown", (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
@@ -68,39 +73,50 @@ export function createEditor(options: EditorOptions): Editor {
   const backspace = () => apply(backspaceToken(area.value, area.selectionStart, area.selectionEnd));
   const chipButton = (text: string) => h("button", { class: "chip", type: "button", text, on: { click: () => insert(text) } });
 
-  const groups: { id: string; label: string; render(): HTMLElement }[] = [
-    { id: "sql", label: "SQL", render: () => h("div", { class: "chips chips-wrap chips-scroll" }, ...options.chips.map(chipButton)) },
-  ];
-  if (options.tables?.length) {
-    const tables = options.tables;
-    groups.push(
-      { id: "tablas", label: "Tablas", render: () => h("div", { class: "chips chips-wrap chips-scroll" }, ...tables.map((t) => chipButton(t.name))) },
-      {
-        id: "columnas",
-        label: "Columnas",
-        render: () =>
-          h(
-            "div",
-            { class: "chips-columns" },
-            ...tables.map((t) =>
-              h("div", { class: "chip-group" }, h("span", { class: "chip-group-label", text: t.name }), h("div", { class: "chips chips-wrap" }, ...t.columns.map((c) => chipButton(c.name)))),
-            ),
-          ),
-      },
-    );
-  }
-
-  const body = h("div", { class: "chips-body" });
-  const picker = h("div", { class: "chips-picker", role: "group", "aria-label": "Tipo de atajos" });
-  const pickerButtons = new Map<string, HTMLButtonElement>();
-  const showGroup = (id: string) => {
-    for (const [key, button] of pickerButtons) button.setAttribute("aria-pressed", String(key === id));
-    replaceChildren(body, groups.find((g) => g.id === id)!.render());
+  const tables = options.tables ?? [];
+  const names: Names = {
+    tables: new Set(tables.map((t) => t.name.toLowerCase())),
+    columns: new Set(tables.flatMap((t) => t.columns.map((c) => c.name.toLowerCase()))),
   };
-  for (const group of groups) {
-    const button = h("button", { class: "chip-tab", type: "button", text: group.label, on: { click: () => showGroup(group.id) } });
-    pickerButtons.set(group.id, button);
-    picker.append(button);
+  const smart = tables.length > 0;
+  let showAll = !smart;
+
+  const chipRow = (labels: string[]) => h("div", { class: "chips chips-wrap" }, ...labels.map(chipButton));
+  const columnsByTable = () =>
+    h(
+      "div",
+      { class: "chips-columns" },
+      ...tables.map((t) => h("div", { class: "chip-group" }, h("span", { class: "chip-group-label", text: t.name }), chipRow(t.columns.map((c) => c.name)))),
+    );
+
+  const body = h("div", { class: "chips-body chips-scroll", "aria-live": "polite" });
+  const renderPanel = () => {
+    if (showAll) {
+      replaceChildren(body, chipRow(options.chips), smart ? h("div", { class: "chip-group" }, h("span", { class: "chip-group-label", text: "Tablas" }), chipRow(tables.map((t) => t.name))) : null, smart ? columnsByTable() : null);
+      return;
+    }
+    const next = suggestNext(area.value.slice(0, area.selectionStart), names);
+    replaceChildren(
+      body,
+      next.hint ? h("p", { class: "chip-hint", text: next.hint }) : null,
+      next.keywords.length ? chipRow(next.keywords) : null,
+      next.fields === "tables" ? h("div", { class: "chip-group" }, h("span", { class: "chip-group-label", text: "Tablas" }), chipRow(tables.map((t) => t.name))) : null,
+      next.fields === "columns" ? columnsByTable() : null,
+      next.fields === "none" && next.keywords.length === 0 && !next.hint ? h("p", { class: "chip-hint", text: "Escribe con ⌨ o toca ⌫ para corregir." }) : null,
+    );
+  };
+  refresh = renderPanel;
+
+  const picker = h("div", { class: "chips-picker", role: "group", "aria-label": "Herramientas de la consola" });
+  if (smart) {
+    const modeButton = h("button", { class: "chip-tab", type: "button", text: "Ver todo", "aria-pressed": "false" });
+    modeButton.addEventListener("click", () => {
+      showAll = !showAll;
+      modeButton.setAttribute("aria-pressed", String(showAll));
+      modeButton.textContent = showAll ? "Ver sugerencias" : "Ver todo";
+      renderPanel();
+    });
+    picker.append(modeButton);
   }
 
   let keyboardOn = false;
@@ -131,7 +147,9 @@ export function createEditor(options: EditorOptions): Editor {
     saveAssist(next);
     applyAssist(next);
   });
-  showGroup("sql");
+  renderPanel();
+  area.addEventListener("click", renderPanel);
+  area.addEventListener("keyup", renderPanel);
   applyAssist(loadAssist());
 
   return {
