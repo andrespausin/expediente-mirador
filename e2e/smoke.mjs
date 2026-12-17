@@ -62,6 +62,29 @@ const kept = await page.$eval(".editor", (el) => el.value);
 if (kept !== "SELECT 'mi consulta a medias'") fail(`el esquema modificó la consola: ${kept}`);
 await page.screenshot({ path: `${SHOTS}/schema-preview.png` });
 
+// Atajos de tablas y columnas, y modo manual
+await page.goto(`${URL}#/caso/01-la-lista`, { waitUntil: "networkidle0" });
+await page.evaluate(() => [...document.querySelectorAll(".tab")].find((t) => t.textContent === "Consola").click());
+await page.$eval(".editor", (el) => { el.value = ""; el.dispatchEvent(new Event("input")); });
+const click = (sel, text) => page.evaluate((s, t) => [...document.querySelectorAll(s)].find((b) => b.textContent === t).click(), sel, text);
+await click(".chip", "SELECT");
+await click(".chip-tab", "Columnas");
+await click(".chip", "apellido");
+await click(".chip-tab", "SQL");
+await click(".chip", "FROM");
+await click(".chip-tab", "Tablas");
+await click(".chip", "personas");
+const built = await page.$eval(".editor", (el) => el.value.trim());
+if (built !== "SELECT apellido FROM personas") fail(`atajos: se esperaba 'SELECT apellido FROM personas' y salió '${built}'`);
+await page.screenshot({ path: `${SHOTS}/chips-columns.png` });
+await click(".assist-toggle", "⌨ Modo manual: escribir todo a mano");
+if (await page.$eval(".chips-panel", (el) => !el.hidden)) fail("el modo manual debería ocultar los atajos");
+await page.reload({ waitUntil: "networkidle0" });
+await page.evaluate(() => [...document.querySelectorAll(".tab")].find((t) => t.textContent === "Consola").click());
+if (await page.$eval(".chips-panel", (el) => !el.hidden)) fail("el modo manual no se recordó");
+await page.screenshot({ path: `${SHOTS}/manual-mode.png` });
+await click(".assist-toggle", "⌨ Modo manual activado · mostrar atajos");
+
 // Academia
 await page.goto(`${URL}#/academia/m1-primera-tabla`, { waitUntil: "networkidle0" });
 await page.evaluate(() => [...document.querySelectorAll(".tab")].find((t) => t.textContent === "Taller").click());

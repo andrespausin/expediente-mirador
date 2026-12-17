@@ -29,6 +29,7 @@ export function chapterScreen(ctx: Ctx, id: string): HTMLElement {
   const editor = createEditor({
     initial: loadDraft(id) ?? `-- ${chapter.title}\n`,
     chips: INVESTIGATION_CHIPS,
+    tables: ctx.schema,
     label: "Consulta SQL",
     onChange: (value) => saveDraft(id, value),
     onRunShortcut: () => void runQuery(),
