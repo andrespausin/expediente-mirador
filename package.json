@@ -1,0 +1,23 @@
+{
+  "name": "expediente-mirador",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Juego de misterio para aprender SQL y modelado de datos: el crimen del Gran Hotel Mirador.",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "sql.js": "^1.17.0"
+  },
+  "devDependencies": {
+    "@types/sql.js": "^1.16.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}
