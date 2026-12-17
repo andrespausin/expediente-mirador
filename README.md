@@ -31,3 +31,8 @@ src/content/  caso, capítulos y niveles de la academia (datos, no lógica)
 src/ui/       pantallas y componentes (TypeScript sin framework)
 tests/        integridad de la historia: cada capítulo es resoluble y no «hardcodeable»
 ```
+
+## Despliegue
+
+Es un sitio estático (`dist/`). La rama `gh-pages` contiene la última build lista para **GitHub Pages**
+(Settings → Pages → *Deploy from a branch* → `gh-pages` / `(root)`), y el proyecto también se puede importar tal cual en Vercel o Netlify (framework: Vite).
