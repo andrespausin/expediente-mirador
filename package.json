@@ -16,6 +16,7 @@
   },
   "devDependencies": {
     "@types/sql.js": "^1.16.1",
+    "puppeteer-core": "^26.3.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
