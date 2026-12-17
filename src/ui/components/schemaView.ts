@@ -1,14 +1,17 @@
 import type { TableInfo } from "../../game/schemaInspector";
-import { h } from "../dom";
+import { h, replaceChildren } from "../dom";
 
-export function renderSchema(tables: TableInfo[], onPick?: (table: string) => void): HTMLElement {
+/** Devuelve el contenido a mostrar bajo la tabla; el esquema nunca toca la consola. */
+export type RowPreview = (table: string) => Promise<HTMLElement>;
+
+export function renderSchema(tables: TableInfo[], preview?: RowPreview): HTMLElement {
   if (tables.length === 0) {
     return h("div", { class: "note" }, h("p", { text: "Todavía no hay tablas. Ejecuta tu script para verlas aquí." }));
   }
-  return h("div", { class: "schema-grid" }, ...tables.map((table) => tableCard(table, onPick)));
+  return h("div", { class: "schema-grid" }, ...tables.map((table) => tableCard(table, preview)));
 }
 
-function tableCard(table: TableInfo, onPick?: (table: string) => void): HTMLElement {
+function tableCard(table: TableInfo, preview?: RowPreview): HTMLElement {
   const foreignKeys = new Map(table.foreignKeys.map((fk) => [fk.column, fk]));
   const items = table.columns.map((column) => {
     const fk = foreignKeys.get(column.name);
@@ -23,13 +26,28 @@ function tableCard(table: TableInfo, onPick?: (table: string) => void): HTMLElem
       table.uniqueKeys.some((key) => key.length === 1 && key[0] === column.name) ? h("span", { class: "badge", text: "UNIQUE" }) : null,
     );
   });
+  const rows = h("div", { "aria-live": "polite" });
+  rows.hidden = true;
+  const toggle = h("button", { class: "btn btn-quiet", type: "button", style: "margin-top:.75rem;min-height:44px", text: "Ver 5 filas", "aria-expanded": "false" });
+  toggle.addEventListener("click", async () => {
+    if (!rows.hidden) {
+      rows.hidden = true;
+      toggle.textContent = "Ver 5 filas";
+      toggle.setAttribute("aria-expanded", "false");
+      return;
+    }
+    replaceChildren(rows, h("p", { class: "muted", text: "Cargando…" }));
+    rows.hidden = false;
+    toggle.textContent = "Ocultar filas";
+    toggle.setAttribute("aria-expanded", "true");
+    replaceChildren(rows, await preview!(table.name));
+  });
   return h(
     "section",
     { class: "card table-card" },
     h("h3", { text: table.name }),
     h("ul", { class: "col-list" }, ...items),
-    onPick
-      ? h("button", { class: "btn btn-quiet", type: "button", style: "margin-top:.75rem;min-height:44px", text: "Ver 5 filas", on: { click: () => onPick(table.name) } })
-      : null,
+    preview ? toggle : null,
+    preview ? rows : null,
   );
 }

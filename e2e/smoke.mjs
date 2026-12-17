@@ -51,6 +51,17 @@ await page.evaluate(() => [...document.querySelectorAll("button")].find((b) => b
 await page.waitForFunction(() => document.querySelector(".result .note, .note-error, table.data"), { timeout: 15000 }).catch(() => fail("la consulta pesada colgó la página"));
 await page.screenshot({ path: `${SHOTS}/heavy-query.png` });
 
+// El esquema enseña filas sin tocar la consola
+await page.goto(`${URL}#/caso/01-la-lista`, { waitUntil: "networkidle0" });
+await page.evaluate(() => [...document.querySelectorAll(".tab")].find((t) => t.textContent === "Consola").click());
+await page.$eval(".editor", (el) => { el.value = "SELECT 'mi consulta a medias'"; el.dispatchEvent(new Event("input")); });
+await page.evaluate(() => [...document.querySelectorAll(".tab")].find((t) => t.textContent === "Esquema").click());
+await page.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.textContent === "Ver 5 filas").click());
+await page.waitForFunction(() => document.querySelector(".table-card table.data"), { timeout: 8000 }).catch(() => fail("el esquema no mostró filas"));
+const kept = await page.$eval(".editor", (el) => el.value);
+if (kept !== "SELECT 'mi consulta a medias'") fail(`el esquema modificó la consola: ${kept}`);
+await page.screenshot({ path: `${SHOTS}/schema-preview.png` });
+
 // Academia
 await page.goto(`${URL}#/academia/m1-primera-tabla`, { waitUntil: "networkidle0" });
 await page.evaluate(() => [...document.querySelectorAll(".tab")].find((t) => t.textContent === "Taller").click());

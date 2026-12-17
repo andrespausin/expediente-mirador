@@ -117,12 +117,8 @@ export function chapterScreen(ctx: Ctx, id: string): HTMLElement {
   const schemaPanel = h(
     "div",
     { class: "stack" },
-    h("p", { class: "muted", text: "Tablas del expediente. Pulsa «Ver 5 filas» para curiosear." }),
-    renderSchema(ctx.schema, (table) => {
-      editor.set(`SELECT * FROM ${table} LIMIT 5;`);
-      tabs.select("consola");
-      void runQuery();
-    }),
+    h("p", { class: "muted", text: "Tablas del expediente. Pulsa «Ver 5 filas» para curiosear sin tocar tu consola." }),
+    renderSchema(ctx.schema, async (table) => renderOutcome(await ctx.explore.run(`SELECT * FROM ${table} LIMIT 5;`))),
   );
 
   tabs = createTabs(
